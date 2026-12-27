@@ -13,9 +13,9 @@ checksum=0000000000000000000000000000000000000000000000000000000000000000
 
 conflicts="vscode>=0"
 
-depends="alsa-lib at-spi2-atk cairo cups-libs dbus-libs expat glib gtk+3
- libX11 libXcomposite libXdamage libXext libXfixes libXrandr libdrm
- libgcc libglib libstdc++ libxcb libxkbfile mesa nspr nss pango"
+depends="alsa-lib at-spi2-core cairo dbus-libs expat glib gtk+3
+ libX11 libXcomposite libXdamage libXext libXfixes libXrandr
+ libcups libdrm libgcc libstdc++ libxcb libxkbfile mesa nspr nss pango"
 
 nopie=yes
 nostrip=yes
@@ -30,5 +30,9 @@ do_install() {
 
 	vinstall "${FILESDIR}/code.desktop" 644 usr/share/applications
 	vinstall "${wrksrc}/VSCode-linux-x64/resources/app/resources/linux/code.png" 644 usr/share/pixmaps vscode.png
-	vlicense "${wrksrc}/VSCode-linux-x64/resources/app/LICENSE.rtf"
+	if [ -f "${wrksrc}/VSCode-linux-x64/resources/app/LICENSE.txt" ]; then
+		vlicense "${wrksrc}/VSCode-linux-x64/resources/app/LICENSE.txt"
+	elif [ -f "${wrksrc}/VSCode-linux-x64/resources/app/LICENSE.rtf" ]; then
+		vlicense "${wrksrc}/VSCode-linux-x64/resources/app/LICENSE.rtf"
+	fi
 }
