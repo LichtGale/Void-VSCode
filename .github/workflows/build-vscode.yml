@@ -1,0 +1,65 @@
+name: Build Official VS Code XBPS
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar este repositorio
+        uses: actions/checkout@v4
+
+      - name: Habilitar user namespaces
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Descargar XBPS estático
+        run: |
+          mkdir -p "$HOME/xbps-static"
+          curl -fsSL https://repo-default.voidlinux.org/static/xbps-static-latest.x86_64-musl.tar.xz \
+            | tar -xJf - -C "$HOME/xbps-static"
+          echo "$HOME/xbps-static/usr/bin" >> "$GITHUB_PATH"
+
+      - name: Clonar void-packages y hacer bootstrap (glibc)
+        run: |
+          git clone --depth 1 https://github.com/void-linux/void-packages.git
+          cd void-packages
+          ./xbps-src binary-bootstrap x86_64
+
+      - name: Consultar última versión oficial de Microsoft VS Code
+        id: vscode
+        run: |
+          META=$(curl -fsSL "https://update.code.visualstudio.com/api/update/linux-x64/stable/latest")
+          VERSION=$(echo "$META" | jq -r '.productVersion')
+          URL=$(echo "$META" | jq -r '.url')
+          CHECKSUM=$(echo "$META" | jq -r '.sha256hash')
+
+          echo "Versión detectada: ${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "checksum=${CHECKSUM}" >> "$GITHUB_OUTPUT"
+
+      - name: Copiar y actualizar template
+        run: |
+          cp -r srcpkgs/vscode-bin void-packages/srcpkgs/
+          TEMPLATE="void-packages/srcpkgs/vscode-bin/template"
+          sed -i "s|^version=.*|version=${{ steps.vscode.outputs.version }}|" "$TEMPLATE"
+          sed -i "s|^distfiles=.*|distfiles=\"${{ steps.vscode.outputs.url }}>vscode-bin-\${version}.tar.gz\"|" "$TEMPLATE"
+          sed -i "s|^checksum=.*|checksum=${{ steps.vscode.outputs.checksum }}|" "$TEMPLATE"
+
+      - name: Construir paquete .xbps
+        run: |
+          cd void-packages
+          ./xbps-src pkg vscode-bin
+
+      - name: Subir Artifact (.xbps + repodata)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vscode-bin-xbps-${{ steps.vscode.outputs.version }}
+          path: |
+            void-packages/hostdir/binpkgs/*.xbps
+            void-packages/hostdir/binpkgs/*-repodata

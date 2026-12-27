@@ -1,0 +1,34 @@
+# Template file for 'vscode-bin'
+pkgname=vscode-bin
+version=0.0.0
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+short_desc="Visual Studio Code (Official Microsoft binary)"
+maintainer="Tu Nombre <tu@email.com>"
+license="custom:Microsoft"
+homepage="https://code.visualstudio.com/"
+distfiles="https://placeholder.invalid/code.tar.gz>vscode-bin-${version}.tar.gz"
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+conflicts="vscode>=0"
+
+depends="alsa-lib at-spi2-atk cairo cups-libs dbus-libs expat glib gtk+3
+ libX11 libXcomposite libXdamage libXext libXfixes libXrandr libdrm
+ libgcc libglib libstdc++ libxcb libxkbfile mesa nspr nss pango"
+
+nopie=yes
+nostrip=yes
+noverifyrdeps=yes
+
+do_install() {
+	vmkdir opt/vscode-bin
+	vcopy "VSCode-linux-x64/*" opt/vscode-bin
+
+	vmkdir usr/bin
+	ln -sf /opt/vscode-bin/bin/code "${DESTDIR}/usr/bin/code"
+
+	vinstall "${FILESDIR}/code.desktop" 644 usr/share/applications
+	vinstall "${wrksrc}/VSCode-linux-x64/resources/app/resources/linux/code.png" 644 usr/share/pixmaps vscode.png
+	vlicense "${wrksrc}/VSCode-linux-x64/resources/app/LICENSE.rtf"
+}
